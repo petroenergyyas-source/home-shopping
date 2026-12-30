@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#245b4a">
+<title>فهرست خرید خانه</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#20312b;background:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;padding:22px}
+main{max-width:760px;margin:auto;background:#fff;border:1px solid #dce7e0;border-radius:18px;padding:22px;box-shadow:0 8px 28px #163b2910}
+h1{font-size:1.55rem;margin:0 0 8px}.sub{color:#63756b;font-size:.92rem;line-height:1.8;margin:0 0 20px}
+form{display:grid;grid-template-columns:1fr 130px auto;gap:9px}
+input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #cbd9d0;min-width:0}
+input:focus,select:focus{outline:2px solid #9ac9b2;border-color:#4e8b6d}
+button{border:0;background:#245b4a;color:white;cursor:pointer}
+button.secondary{background:#e8f0eb;color:#245b4a}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.status{font-size:.85rem;color:#63756b;line-height:1.8;min-height:24px}
+ul{list-style:none;padding:0;margin:12px 0}
+li{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid #edf1ee}
+li.done .name{text-decoration:line-through;color:#84928a}
+li input[type=checkbox]{width:19px;height:19px;accent-color:#245b4a}
+.name{flex:1;overflow-wrap:anywhere}.qty{color:#718078;font-size:.88rem}
+.del{background:#f8e9e7;color:#9b3930;padding:8px 10px}
+.empty{padding:22px;text-align:center;color:#84928a;background:#f7faf8;border-radius:12px}
+.note{background:#fff8e8;border:1px solid #f0dfb6;border-radius:12px;padding:12px;font-size:.88rem;line-height:1.9;color:#6b572b}
+@media(max-width:560px){body{padding:10px}main{padding:16px}form{grid-template-columns:1fr 105px}form button{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>فهرست خرید خانه</h1>
+<p class="sub">یک نمونه ساده برای تمرین کار با فایل HTML. کالاها را اضافه کنید، تیک بزنید یا حذف کنید.</p>
+<form id="addForm">
+<input id="itemName" placeholder="مثلاً شیر" required maxlength="100" autocomplete="off">
+<input id="itemQty" placeholder="تعداد / مقدار" maxlength="40" aria-label="تعداد یا مقدار">
+<button type="submit">افزودن</button>
+</form>
+<div class="toolbar">
+<button class="secondary" id="exportBtn" type="button">دریافت نسخه پشتیبان (JSON)</button>
+<button class="secondary" id="clearDone" type="button">حذف موارد انجام‌شده</button>
+</div>
+<div id="status" class="status" role="status">در این نسخه، اطلاعات فقط در همین مرورگر و همین دستگاه ذخیره می‌شود.</div>
+<ul id="items"></ul>
+<div id="empty" class="empty">هنوز موردی ثبت نشده است.</div>
+<div class="note"><strong>توجه:</strong> این نسخه آزمایشی عمداً از ذخیره‌سازی محلی مرورگر استفاده می‌کند. اگر آن را روی فضای ابری بگذارید، فقط خود صفحه برای همه دستگاه‌ها قابل مشاهده می‌شود؛ اطلاعات واردشده بین دستگاه‌ها مشترک نخواهد شد. برای همگام‌سازی واقعی باید یک API یا پایگاه داده مشترک به آن متصل کنیم.</div>
+</main>
+<script>
+const KEY='home-shopping-demo-v1';
+let items=[];
+const list=document.getElementById('items');
+const empty=document.getElementById('empty');
+const statusEl=document.getElementById('status');
+function load(){try{items=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(items))items=[]}catch{items=[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(items));}
+function render(){
+ list.replaceChildren();
+ empty.hidden=items.length>0;
+ for(const item of items){
+  const li=document.createElement('li'); if(item.done)li.classList.add('done');
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!item.done;cb.setAttribute('aria-label','انجام شد');
+  cb.addEventListener('change',()=>{item.done=cb.checked;save();render()});
+  const name=document.createElement('span');name.className='name';name.textContent=item.name;
+  const qty=document.createElement('span');qty.className='qty';qty.textContent=item.qty||'';
+  const del=document.createElement('button');del.className='del';del.type='button';del.textContent='حذف';
+  del.addEventListener('click',()=>{items=items.filter(x=>x.id!==item.id);save();render()});
+  li.append(cb,name,qty,del);list.append(li);
+ }
+}
+document.getElementById('addForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=document.getElementById('itemName').value.trim();
+ const qty=document.getElementById('itemQty').value.trim();
+ if(!name)return;
+ items.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,qty,done:false});
+ save();render();e.target.reset();document.getElementById('itemName').focus();
+});
+document.getElementById('clearDone').addEventListener('click',()=>{items=items.filter(x=>!x.done);save();render()});
+document.getElementById('exportBtn').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),items},null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='shopping-list-backup.json';a.click();URL.revokeObjectURL(url);
+ statusEl.textContent='نسخه پشتیبان JSON دریافت شد.';
+});
+load();render();
+</script>
+</body>
+</html>
